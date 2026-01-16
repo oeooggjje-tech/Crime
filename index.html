@@ -1,0 +1,560 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الامتحان الفصلي - جرائم نظام البعث</title>
+    <!-- خطوط رسمية -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-width: 210mm;
+            --font-main: 'Amiri', serif;
+            --correct-color: #198754;
+            --wrong-color: #dc3545;
+        }
+
+        body {
+            background-color: #525659; /* خلفية رمادية للبرنامج */
+            margin: 0;
+            padding: 20px;
+            font-family: var(--font-main);
+            color: #000;
+        }
+
+        /* --- الورقة الامتحانية (الرسمية) --- */
+        .exam-paper {
+            background: white;
+            width: var(--paper-width);
+            max-width: 100%;
+            margin: 0 auto 100px auto; /* هامش سفلي للفوتر */
+            padding: 20mm;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            min-height: 297mm;
+            box-sizing: border-box;
+        }
+
+        /* الترويسة */
+        .header-table {
+            width: 100%;
+            border-bottom: 3px double #000;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        .header-table td {
+            vertical-align: top;
+            text-align: center;
+            width: 33%;
+        }
+        .header-text h3, .header-text h4 { margin: 5px 0; font-weight: bold; line-height: 1.4; }
+
+        /* معلومات الطالب */
+        .student-box {
+            border: 1px solid #000;
+            padding: 10px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            background: #fdfdfd;
+        }
+        .input-group { flex: 1; display: flex; align-items: center; }
+        .input-group label { font-weight: bold; margin-left: 10px; white-space: nowrap; }
+        .input-group input { 
+            width: 100%; border: none; border-bottom: 1px dotted #000; 
+            font-family: 'Amiri'; font-size: 16px; text-align: center; background: transparent;
+        }
+
+        /* الأسئلة (رسمي عمودي) */
+        .q-block {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ccc;
+            page-break-inside: avoid;
+        }
+        .q-text { font-size: 18px; font-weight: bold; margin-bottom: 10px; line-height: 1.6; }
+        
+        .opt-list { list-style: none; padding: 0; margin: 0; }
+        .opt-item { margin-bottom: 5px; }
+        
+        .opt-label {
+            display: flex; align-items: center; cursor: pointer; padding: 2px 5px; font-size: 16px;
+        }
+        .opt-label:hover { background-color: #f0f0f0; }
+        input[type="radio"] { margin-left: 10px; transform: scale(1.2); }
+
+        /* التصحيح */
+        .correction-badge {
+            display: none; font-weight: bold; margin-right: 10px; font-size: 16px;
+        }
+        .user-note {
+            display: none; font-size: 14px; color: var(--wrong-color); margin-right: 10px;
+        }
+        /* تلوين الخيارات بعد التصحيح */
+        .opt-correct { color: var(--correct-color); font-weight: bold; text-decoration: underline; }
+        .opt-wrong { color: var(--wrong-color); text-decoration: line-through; }
+        .opt-missed { color: #d63384; font-weight: bold; } /* الجواب الصحيح الذي لم يختره الطالب */
+
+        /* --- الفوتر الثابت (زر OMR) --- */
+        .fixed-footer {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            display: flex; justify-content: center; align-items: center; gap: 30px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+            z-index: 9999; /* عالي جداً ليظهر فوق كل شيء */
+        }
+        .timer-box { font-size: 20px; font-weight: bold; font-family: 'Courier New'; background: #000; padding: 5px 15px; border-radius: 5px; border: 1px solid #555; }
+        
+        .omr-trigger-btn {
+            background: linear-gradient(to bottom, #d9534f, #c9302c);
+            color: white; border: 1px solid #ac2925;
+            padding: 10px 40px; font-size: 18px; font-weight: bold; font-family: 'Amiri';
+            border-radius: 5px; cursor: pointer; box-shadow: 0 4px 0 #761c19;
+            transition: transform 0.1s;
+        }
+        .omr-trigger-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* --- شاشة ملء OMR --- */
+        #omr-screen {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #f4f4f4; z-index: 10000;
+            overflow-y: auto; padding-bottom: 50px;
+        }
+        .omr-container {
+            width: 210mm; margin: 20px auto; background: white; padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+        
+        .review-section {
+            background: #eef2f3; padding: 15px; border: 1px solid #ccc; margin-bottom: 20px;
+        }
+        .review-row {
+            padding: 8px; border-bottom: 1px solid #ddd; font-size: 15px;
+        }
+        .review-q { font-weight: bold; }
+        .review-ans { color: #0056b3; margin-right: 10px; }
+        .review-ans.empty { color: red; }
+
+        .omr-sheet-section {
+            border: 2px solid #000; padding: 20px; text-align: center;
+        }
+        .omr-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); /* 3 أعمدة للدوائر */
+            gap: 20px; text-align: right;
+        }
+        .omr-row {
+            display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+            border-bottom: 1px solid #eee; padding: 5px 0;
+        }
+        .bubble {
+            width: 20px; height: 20px; border: 1px solid #000; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; cursor: pointer; background: white;
+        }
+        .bubble:hover { background: #ddd; }
+        .bubble.filled { background: #000; color: #fff; }
+
+        /* --- تقرير الأخطاء (في النهاية) --- */
+        .error-report {
+            margin-top: 40px; border: 2px solid #dc3545; padding: 20px; display: none;
+        }
+        .error-table {
+            width: 100%; border-collapse: collapse; margin-top: 15px;
+        }
+        .error-table th, .error-table td {
+            border: 1px solid #999; padding: 8px; text-align: right;
+        }
+        .error-table th { background: #f8d7da; }
+
+        /* --- أزرار التحكم بالنتائج --- */
+        .result-actions {
+            margin: 30px 0; text-align: center; display: none;
+        }
+        .btn-action {
+            padding: 10px 25px; border: none; border-radius: 5px; cursor: pointer;
+            font-weight: bold; font-family: 'Cairo'; margin: 0 10px; font-size: 16px;
+        }
+        .btn-pdf { background: #0d6efd; color: white; }
+
+        /* الطباعة */
+        @media print {
+            body { background: white; padding: 0; }
+            .fixed-footer, #omr-screen { display: none !important; }
+            .exam-paper { margin: 0; width: 100%; box-shadow: none; border: none; }
+            .result-actions { display: none; }
+            .error-report { display: block !important; page-break-before: always; }
+            .correction-badge, .user-note { display: inline-block !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- الورقة الامتحانية -->
+    <div class="exam-paper" id="paper">
+        <!-- الترويسة -->
+        <table class="header-table">
+            <tr>
+                <td>
+                    <div class="header-text">
+                        <h3>جمهورية العراق</h3>
+                        <h3>وزارة التعليم العالي</h3>
+                        <h3>اللجنة الامتحانية</h3>
+                    </div>
+                </td>
+                <td>
+                    <div style="border:1px solid #000; width:80px; height:80px; border-radius:50%; margin:0 auto; line-height:80px; font-size:12px;">شعار الكلية</div>
+                </td>
+                <td>
+                    <div class="header-text">
+                        <h3>المادة: جرائم نظام البعث</h3>
+                        <h3>الزمن: 30 دقيقة</h3>
+                        <h3>الامتحان: الفصلي (Midterm)</h3>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <h2 style="text-align:center; text-decoration:underline; margin-bottom:20px;">أسئلة امتحان منتصف الفصل الدراسي</h2>
+
+        <div class="student-box">
+            <div class="input-group">
+                <label>اسم الطالب:</label>
+                <input type="text">
+            </div>
+            <div class="input-group">
+                <label>كود الطالب:</label>
+                <input type="number">
+            </div>
+        </div>
+
+        <div id="score-banner" style="display:none; text-align:center; border:2px solid black; padding:10px; margin-bottom:20px; font-size:20px; background:#e8f5e9;">
+            <!-- الدرجة ستظهر هنا -->
+        </div>
+
+        <div style="font-weight:bold; margin-bottom:20px; border-bottom:1px solid #000; padding-bottom:5px;">
+            س/ اختر الإجابة الصحيحة للعبارات الآتية (لكل فقرة درجة واحدة):
+        </div>
+
+        <form id="exam-form">
+            <div id="questions-list"></div>
+        </form>
+
+        <!-- تقرير الأخطاء -->
+        <div id="error-section" class="error-report">
+            <h3 style="color:#dc3545; margin:0;">تقرير الأخطاء والتصويب:</h3>
+            <table class="error-table">
+                <thead>
+                    <tr>
+                        <th style="width:50%">السؤال</th>
+                        <th style="width:25%">إجابتك (الخاطئة)</th>
+                        <th style="width:25%">الإجابة الصحيحة</th>
+                    </tr>
+                </thead>
+                <tbody id="error-tbody"></tbody>
+            </table>
+        </div>
+
+        <!-- أزرار ما بعد التسليم -->
+        <div id="final-actions" class="result-actions">
+            <button type="button" class="btn-action btn-pdf" onclick="window.print()">
+                <i class="fas fa-print"></i> طباعة / حفظ كـ PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- الفوتر الثابت -->
+    <div class="fixed-footer" id="main-footer">
+        <div class="timer-box">
+            <span id="timer">30:00</span> <i class="fas fa-hourglass-half" style="color:#ffc107;"></i>
+        </div>
+        <button class="omr-trigger-btn" onclick="openOMRScreen()">
+            <i class="fas fa-edit"></i> الانتقال لملء ورقة OMR
+        </button>
+    </div>
+
+    <!-- شاشة OMR الكاملة -->
+    <div id="omr-screen">
+        <div class="omr-container">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="margin:0; border-bottom:2px solid #333;">نقل الإجابات وتظليل الدوائر</h2>
+                <button onclick="closeOMRScreen()" style="background:#555; color:white; border:none; padding:5px 15px; cursor:pointer;">عودة للأسئلة</button>
+            </div>
+
+            <!-- الجزء الأول: مراجعة المسودة -->
+            <h4 style="background:#ddd; padding:10px; margin:0;">أولاً: مراجعة اختياراتك في ورقة الأسئلة</h4>
+            <div class="review-section" id="draft-review">
+                <!-- سيتم ملؤه تلقائياً -->
+            </div>
+
+            <!-- الجزء الثاني: ورقة الببل شيت -->
+            <h4 style="background:#333; color:white; padding:10px; margin:0;">ثانياً: ورقة الإجابة (Answer Sheet)</h4>
+            <div class="omr-sheet-section">
+                <p style="color:red; font-size:14px;">اضغط على الدائرة لتظليلها (تأكد من مطابقة الرقم)</p>
+                <div class="omr-grid" id="omr-bubbles"></div>
+            </div>
+
+            <button onclick="submitFinal()" style="width:100%; padding:15px; margin-top:20px; background:#198754; color:white; font-size:20px; font-weight:bold; border:none; cursor:pointer;">
+                تسليم الإجابة النهائية وعرض النتيجة
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- بنك الأسئلة (60 سؤال) ---
+        const questionsDB = [
+            { q: "تعرف الجريمة لغةً بأنها:", o: ["المخالفة", "الذنب والكسب", "العقوبة", "الجناية"], a: 1 },
+            { q: "الجريمة في علم الاجتماع تعني:", o: ["مخالفة القانون", "أفعال تتعارض مع المصلحة العامة", "مرض نفسي", "عصيان ديني"], a: 1 },
+            { q: "الجريمة في علم القانون هي:", o: ["كل فعل يعاقب عليه القانون", "كل فعل يخالف العرف", "كل ذنب أخلاقي", "كل مخالفة دينية"], a: 0 },
+            { q: "علم جغرافية الجريمة يدرس:", o: ["نفسية المجرم", "الأنماط المكانية والزمانية", "تاريخ العقوبات", "تشريح الجثة"], a: 1 },
+            { q: "الجرائم الدولية هي:", o: ["الجرائم السياسية", "الأشد خطورة (إبادة، حرب)", "الجرائم الاجتماعية", "جرائم السلطة"], a: 1 },
+            { q: "الاعتداء على رجال الدولة لأسباب سياسية يسمى:", o: ["جرائم دولية", "جرائم سياسية", "جرائم جنائية", "جرائم مدنية"], a: 1 },
+            { q: "تعاطي المخدرات والسرقة تعتبر من:", o: ["جرائم سياسية", "جرائم اجتماعية", "جرائم دولية", "جرائم حرب"], a: 1 },
+            { q: "الفساد واستغلال المنصب يعتبر من:", o: ["جرائم السلطة", "جرائم دولية", "جرائم نفسية", "جرائم بيئية"], a: 0 },
+            { q: "التهديدات النفسية تندرج تحت:", o: ["جرائم نفسية", "جرائم جسدية", "جرائم مالية", "جرائم سياسية"], a: 0 },
+            { q: "هدم كنيسة مار يوسف يعتبر من:", o: ["الجرائم البيئية", "جرائم حرية الدين والمعتقد", "الجرائم الاقتصادية", "الجرائم الإدارية"], a: 1 },
+            { q: "إجبار الأفراد على ترك منازلهم يسمى:", o: ["الهجرة", "التهجير القسري", "السياحة", "اللجوء"], a: 1 },
+            { q: "قطع الأشجار وتجفيف الأهوار يعتبر:", o: ["جرائم بيئية", "جرائم حرب", "جرائم سياسية", "جرائم نفسية"], a: 0 },
+            { q: "رقم قانون المحكمة الجنائية العراقية:", o: ["10 لسنة 2005", "1 لسنة 2003", "7 لسنة 1958", "12 لسنة 2004"], a: 0 },
+            { q: "ولاية المحكمة الجنائية تغطي الفترة:", o: ["1958-2003", "1968-2003", "1979-2003", "1990-2003"], a: 1 },
+            { q: "المادة (ز) من قانون 1958 تعاقب على:", o: ["هدر الثروة الوطنية", "التآمر", "الهروب", "القتل"], a: 0 },
+            { q: "قصد إهلاك جماعة كلياً أو جزئياً هو:", o: ["الإبادة الجماعية", "الجرائم ضد الإنسانية", "جرائم الحرب", "التمييز"], a: 0 },
+            { q: "منع الإنجاب داخل الجماعة يعتبر:", o: ["جرائم الحرب", "الإبادة الجماعية", "الجرائم السياسية", "الجرائم الاجتماعية"], a: 1 },
+            { q: "هجوم واسع منهجي ضد مدنيين يسمى:", o: ["جرائم ضد الإنسانية", "جرائم حرب", "إبادة جماعية", "جرائم جنائية"], a: 0 },
+            { q: "جرائم الحرب تخالف اتفاقيات:", o: ["جنيف 1949", "فيينا", "لاهاي", "حقوق الإنسان"], a: 0 },
+            { q: "سقطت بغداد وهرب النظام في:", o: ["9 نيسان 2003", "1 آيار 2003", "17 تموز 1968", "8 آب 1988"], a: 0 },
+            { q: "مجزرة الدجيل وقعت عام:", o: ["1980", "1982", "1984", "1986"], a: 1 },
+            { q: "عدد معدومي الدجيل:", o: ["100", "148", "250", "500"], a: 1 },
+            { q: "تم تجريف بساتين الدجيل بمساحة:", o: ["1000 دونم", "250000 دونم", "50000 دونم", "10000 دونم"], a: 1 },
+            { q: "قصف حلبجة حدث عام:", o: ["1987", "1988", "1989", "1990"], a: 1 },
+            { q: "الغازات في حلبجة:", o: ["الخردل والسارين", "الكلور", "النابالم", "الفسفور"], a: 0 },
+            { q: "عدد ضحايا حلبجة:", o: ["1000", "3000", "5000", "10000"], a: 2 },
+            { q: "المدان بجريمة حلبجة:", o: ["طه ياسين رمضان", "علي حسن المجيد", "برزان التكريتي", "طارق عزيز"], a: 1 },
+            { q: "بدأت الأنفال في:", o: ["22 شباط 1988", "1 آذار 1988", "1 نيسان 1988", "1 آيار 1988"], a: 0 },
+            { q: "إعدام التجار حدث عام:", o: ["1990", "1991", "1992", "1993"], a: 2 },
+            { q: "الانتفاضة الشعبانية كانت في:", o: ["كانون الثاني 1991", "آذار 1991", "آيار 1991", "تموز 1991"], a: 1 },
+            { q: "أحداث صلاة الجمعة 1999 سببها:", o: ["منع الصلاة", "اغتيال السيد محمد الصدر", "هدم المساجد", "اعتقال المصلين"], a: 1 },
+            { q: "جرائم الفيليين شملت:", o: ["التهجير وإسقاط الجنسية", "القتل فقط", "السجن فقط", "المنع من العمل"], a: 0 },
+            { q: "بدأ احتكار المواد الغذائية عام:", o: ["1963", "1968", "1979", "1990"], a: 1 },
+            { q: "عصابات الرعب المفتعلة:", o: ["أبو طبر والكف الأسود", "المافيا", "الياكوزا", "النمور"], a: 0 },
+            { q: "مصادرة أموال 50 تاجراً حدثت عام:", o: ["1968", "1969", "1970", "1971"], a: 1 },
+            { q: "الشركة الوهمية لسرقة الأموال:", o: ["الرشيد", "الرافدين", "سامكو", "النهرين"], a: 2 },
+            { q: "راتب المعلم في الحصار:", o: ["3000 دينار", "10000 دينار", "50000 دينار", "100000 دينار"], a: 0 },
+            { q: "الضغط النفسي شمل:", o: ["اغتصاب النساء", "التوبيخ", "النقل الوظيفي", "الغرامة"], a: 0 },
+            { q: "التطهير العرقي استهدف:", o: ["الفيليين والتركمان والشبك", "العرب", "المسيحيين", "الصابئة"], a: 0 },
+            { q: "الإفقار العلمي تم بـ:", o: ["بناء الجامعات", "إفراغ الحوزة والجامعات", "زيادة البعثات", "طبع الكتب"], a: 1 },
+            { q: "أجبر المعلمون على العمل كـ:", o: ["باعة متجولين", "ضباط", "مدراء", "تجار"], a: 0 },
+            { q: "عسكرة المجتمع شملت:", o: ["الجيش الشعبي والفتوة", "الشرطة المجتمعية", "الكشافة", "النوادي"], a: 0 },
+            { q: "محاربة الحوزة شملت:", o: ["الدعم", "التوسيع", "التضييق والتسفير", "الطباعة"], a: 2 },
+            { q: "أعدم السيد محمد باقر الصدر عام:", o: ["1979", "1980", "1981", "1982"], a: 1 },
+            { q: "الشيخ السني المعدوم:", o: ["عبد العزيز البدري", "أحمد الكبيسي", "محمد العريفي", "يوسف القرضاوي"], a: 0 },
+            { q: "الكنيسة المدمرة في العمادية:", o: ["مار يوسف", "سيدة النجاة", "مار جرجس", "مريم العذراء"], a: 0 },
+            { q: "الخطيب المغتال بالسم:", o: ["الوائلي", "عبد الزهراء الكعبي", "المهاجر", "اليعقوبي"], a: 1 },
+            { q: "أغلقت كلية الفقه عام:", o: ["1980", "1991", "1999", "2003"], a: 1 },
+            { q: "انتفاضة صفر حدثت عام:", o: ["1975", "1977", "1979", "1980"], a: 1 },
+            { q: "تدمير المكتبات الدينية حدث في:", o: ["النجف وكربلاء", "بغداد", "البصرة", "الموصل"], a: 0 },
+            { q: "منع زيارة الحسين:", o: ["بالسيارات", "مشياً على الأقدام", "في الأعياد", "يوم الجمعة"], a: 1 },
+            { q: "انتهاك حق الأجنة:", o: ["منع الحليب", "قتل الحوامل", "عدم توفير اللقاح", "غلاء الأدوية"], a: 1 },
+            { q: "انتهاك حق المواطنة:", o: ["منع السفر", "إسقاط الجنسية (الفيليين)", "منع التوظيف", "سحب الجواز"], a: 1 },
+            { q: "عقوبة تهديم الدور:", o: ["للمخالفين", "للمعارضين للنظام", "للمتجاوزين", "للمتهربين"], a: 1 },
+            { q: "جريمة الدفن:", o: ["منع العزاء وثمن الرصاص", "الدفن ليلاً", "الدفن بلا كفن", "الدفن الجماعي"], a: 0 },
+            { q: "مساحة الزنزانة لـ 30 سجيناً:", o: ["20 م", "10 م", "4 أمتار مربعة", "انفرادية"], a: 2 },
+            { q: "من أشكال التعذيب:", o: ["الحبس الانفرادي", "إذابة الأجساد بالتيزاب", "الضرب", "الشتم"], a: 1 },
+            { q: "القضاء سمي بـ:", o: ["القضاء المستقل", "قضاء الحزب", "القضاء المدني", "القضاء العادل"], a: 1 },
+            { q: "سياسة 'كل عراقي بعثي':", o: ["حرية", "إكراه على الولاء", "تعددية", "ديمقراطية"], a: 1 },
+            { q: "تجفيف الأهوار جريمة:", o: ["سياسية", "بيئية", "اجتماعية", "مالية"], a: 1 }
+        ];
+
+        // المتغيرات
+        let draftAnswers = new Array(60).fill(null);
+        let finalAnswers = new Array(60).fill(null);
+
+        // --- عند التحميل: رسم الورقة والـ OMR ---
+        window.onload = function() {
+            renderPaperQuestions();
+            renderOMRGrid();
+            startTimer();
+        };
+
+        // رسم الأسئلة في الورقة (الرئيسية)
+        function renderPaperQuestions() {
+            const list = document.getElementById('questions-list');
+            questionsDB.forEach((q, idx) => {
+                const div = document.createElement('div');
+                div.className = 'q-block';
+                div.innerHTML = `
+                    <div class="q-text">
+                        <span>س${idx+1}:</span> ${q.q} 
+                        <span class="correction-badge" id="badge-${idx}"></span>
+                        <span class="user-note" id="note-${idx}"></span>
+                    </div>
+                    <ul class="opt-list">
+                        ${q.o.map((opt, i) => `
+                            <li class="opt-item">
+                                <label class="opt-label" id="lbl-${idx}-${i}">
+                                    <input type="radio" name="paper-q${idx}" value="${i}" onchange="updateDraft(${idx}, ${i})">
+                                    <span style="font-weight:bold; margin-left:5px;">${String.fromCharCode(65+i)})</span> ${opt}
+                                </label>
+                            </li>
+                        `).join('')}
+                    </ul>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // تحديث المسودة عند الاختيار في الورقة
+        function updateDraft(qIdx, optIdx) {
+            draftAnswers[qIdx] = optIdx;
+        }
+
+        // --- وظائف شاشة OMR ---
+        function openOMRScreen() {
+            // ملء المراجعة
+            const reviewContainer = document.getElementById('draft-review');
+            reviewContainer.innerHTML = '';
+            
+            questionsDB.forEach((q, i) => {
+                const choice = draftAnswers[i];
+                const div = document.createElement('div');
+                div.className = 'review-row';
+                
+                let text = '';
+                if(choice !== null) {
+                    text = `<span class="review-ans">[ ${String.fromCharCode(65+choice)} ]</span> ${q.o[choice]}`;
+                } else {
+                    text = `<span class="review-ans empty">-- لم تختر إجابة --</span>`;
+                }
+                
+                div.innerHTML = `<span class="review-q">س${i+1}:</span> ${text}`;
+                reviewContainer.appendChild(div);
+            });
+
+            document.getElementById('omr-screen').style.display = 'block';
+        }
+
+        function closeOMRScreen() {
+            document.getElementById('omr-screen').style.display = 'none';
+        }
+
+        // رسم دوائر OMR
+        function renderOMRGrid() {
+            const grid = document.getElementById('omr-bubbles');
+            for(let i=0; i<60; i++) {
+                const row = document.createElement('div');
+                row.className = 'omr-row';
+                row.innerHTML = `
+                    <strong>${i+1}</strong>
+                    <div class="bubble" onclick="fillBubble(${i}, 0, this)">A</div>
+                    <div class="bubble" onclick="fillBubble(${i}, 1, this)">B</div>
+                    <div class="bubble" onclick="fillBubble(${i}, 2, this)">C</div>
+                    <div class="bubble" onclick="fillBubble(${i}, 3, this)">D</div>
+                `;
+                grid.appendChild(row);
+            }
+        }
+
+        function fillBubble(qIdx, val, element) {
+            // مسح التظليل القديم في نفس الصف
+            const parent = element.parentElement;
+            parent.querySelectorAll('.bubble').forEach(b => b.classList.remove('filled'));
+            
+            // تظليل الجديد
+            element.classList.add('filled');
+            finalAnswers[qIdx] = val;
+        }
+
+        // --- تسليم وتصحيح ---
+        function submitFinal() {
+            if(!confirm("هل أنت متأكد من تسليم الإجابة؟ لا يمكن التراجع.")) return;
+
+            // إخفاء OMR والفوتر
+            closeOMRScreen();
+            document.getElementById('main-footer').style.display = 'none';
+
+            // حساب الدرجة
+            let score = 0;
+            const errorTbody = document.getElementById('error-tbody');
+            errorTbody.innerHTML = '';
+            let hasErrors = false;
+
+            questionsDB.forEach((q, idx) => {
+                const userAns = finalAnswers[idx];
+                const badge = document.getElementById(`badge-${idx}`);
+                const note = document.getElementById(`note-${idx}`);
+                
+                badge.style.display = 'inline-block';
+                note.style.display = 'inline-block';
+
+                // تعطيل الراديو
+                document.querySelectorAll(`input[name="paper-q${idx}"]`).forEach(r => r.disabled = true);
+
+                if(userAns === q.a) {
+                    score++;
+                    badge.innerHTML = "✅";
+                    badge.style.color = "green";
+                    document.getElementById(`lbl-${idx}-${userAns}`).classList.add('opt-correct');
+                } else {
+                    badge.innerHTML = "❌";
+                    badge.style.color = "red";
+                    hasErrors = true;
+
+                    // تلوين إجابة الطالب (الخاطئة)
+                    if(userAns !== null) {
+                        document.getElementById(`lbl-${idx}-${userAns}`).classList.add('opt-wrong');
+                        note.innerText = `(إجابتك: ${String.fromCharCode(65+userAns)})`;
+                    } else {
+                        note.innerText = `(لم تجب)`;
+                    }
+
+                    // تلوين الإجابة الصحيحة
+                    document.getElementById(`lbl-${idx}-${q.a}`).classList.add('opt-missed');
+
+                    // إضافة لتقرير الأخطاء
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${q.q}</td>
+                        <td style="color:red">${userAns !== null ? q.o[userAns] : 'متروك'}</td>
+                        <td style="color:green; font-weight:bold;">${q.o[q.a]}</td>
+                    `;
+                    errorTbody.appendChild(tr);
+                }
+            });
+
+            // عرض الدرجة في الأعلى
+            const banner = document.getElementById('score-banner');
+            banner.innerHTML = `الدرجة النهائية: <b>${score} / 60</b>`;
+            banner.style.display = 'block';
+            banner.style.borderColor = score >= 30 ? 'green' : 'red';
+
+            // عرض قسم الأخطاء والأزرار
+            if(hasErrors) document.getElementById('error-section').style.display = 'block';
+            else document.getElementById('error-section').innerHTML = "<h3 style='color:green; text-align:center;'>ممتاز! إجابة كاملة بدون أخطاء.</h3>";
+            document.getElementById('error-section').style.display = 'block';
+
+            document.getElementById('final-actions').style.display = 'block';
+
+            // الذهاب للأعلى
+            window.scrollTo(0,0);
+        }
+
+        // المؤقت
+        function startTimer() {
+            let t = 30 * 60;
+            const el = document.getElementById('timer');
+            setInterval(() => {
+                if(t <= 0) { submitFinal(); return; }
+                t--;
+                const m = Math.floor(t/60);
+                const s = t%60;
+                el.innerText = `${m}:${s<10?'0'+s:s}`;
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>
